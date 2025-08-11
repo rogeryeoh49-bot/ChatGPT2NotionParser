@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Markdown to Notion Importer</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="node_modules/katex/dist/katex.min.css">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>📝 Markdown to Notion</h1>
+            <p class="subtitle">轻松将Markdown文件导入到Notion页面</p>
+        </header>
+
+        <main class="main-content">
+            <!-- 配置区域 -->
+            <section class="config-section">
+                <div class="input-group">
+                    <label for="notion-token">Notion Integration Token:</label>
+                    <input 
+                        type="password" 
+                        id="notion-token" 
+                        placeholder="请输入您的Notion Integration Token"
+                        class="input-field"
+                    >
+                    <small class="help-text">
+                        在 <a href="https://www.notion.so/my-integrations" target="_blank">Notion Integrations</a> 页面创建新的集成并获取Token
+                    </small>
+                </div>
+
+                <div class="input-group">
+                    <label for="page-id">Notion Page ID:</label>
+                    <input 
+                        type="text" 
+                        id="page-id" 
+                        placeholder="请输入Notion页面URL或页面ID"
+                        class="input-field"
+                    >
+                    <small class="help-text">
+                        可以直接粘贴完整的Notion页面URL，例如：<br>
+                        <code>https://www.notion.so/workspace/title-24c39eddafcc8075a145e0b95f4e5640</code><br>
+                        或者只输入32位页面ID：<code>24c39eddafcc8075a145e0b95f4e5640</code>
+                    </small>
+                </div>
+
+                <div class="input-group">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="proxy-enabled" class="checkbox-input">
+                        <span class="checkbox-text">启用代理设置</span>
+                    </label>
+                    <div id="proxy-config" class="proxy-config" style="display: none;">
+                        <div class="proxy-input-group">
+                            <label for="proxy-host">代理地址:</label>
+                            <input 
+                                type="text" 
+                                id="proxy-host" 
+                                placeholder="127.0.0.1"
+                                value="127.0.0.1"
+                                class="input-field proxy-input"
+                            >
+                        </div>
+                        <div class="proxy-input-group">
+                            <label for="proxy-port">代理端口:</label>
+                            <input 
+                                type="number" 
+                                id="proxy-port" 
+                                placeholder="7890"
+                                value="7890"
+                                class="input-field proxy-input"
+                            >
+                        </div>
+                    </div>
+                    <small class="help-text">
+                        启用后将通过指定的代理服务器访问Notion API（默认为Clash代理 127.0.0.1:7890）
+                    </small>
+                </div>
+            </section>
+
+            <!-- 文件选择区域 -->
+            <section class="file-section">
+                <div class="input-method-tabs">
+                    <button id="file-tab" class="tab-btn active">📁 文件导入</button>
+                    <button id="paste-tab" class="tab-btn">📋 粘贴文本</button>
+                </div>
+                
+                <!-- 文件选择模式 -->
+                <div id="file-mode" class="input-mode">
+                    <div class="file-selector">
+                        <button id="select-files-btn" class="select-btn">
+                            📁 选择Markdown文件
+                        </button>
+                        <button id="select-folder-btn" class="select-btn folder-btn">
+                            📂 选择文件夹
+                        </button>
+                        <div id="selected-files" class="selected-files">
+                            <p class="no-files">尚未选择文件</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 粘贴文本模式 -->
+                <div id="paste-mode" class="input-mode" style="display: none;">
+                    <div class="paste-area">
+                        <label for="markdown-input">Markdown 内容:</label>
+                        <textarea 
+                            id="markdown-input" 
+                            class="markdown-textarea" 
+                            placeholder="请在此处粘贴您的 Markdown 内容...&#10;&#10;支持的格式包括：&#10;• 标题 (# ## ###)&#10;• 列表 (- * 1.)&#10;• 任务列表 (- [ ] - [x])&#10;• 粗体 (**text**)、斜体 (*text*)&#10;• 代码 (`code`)&#10;• 数学公式 ($inline$ 和 $$block$$)&#10;• 表格、引用等"
+                        ></textarea>
+                        <div class="paste-info">
+                            <span id="char-count" class="char-count">0 字符</span>
+                            <button id="clear-text-btn" class="clear-text-btn">清空</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 预览区域 -->
+            <section class="preview-section" id="preview-section" style="display: none;">
+                <div class="preview-header">
+                    <h3>📋 预览转换效果</h3>
+                    <div class="preview-controls">
+                        <select id="preview-file-select" class="preview-select">
+                            <option value="">选择要预览的文件</option>
+                        </select>
+                        <button id="toggle-preview-btn" class="toggle-btn">隐藏预览</button>
+                    </div>
+                </div>
+                <div class="preview-content">
+                    <div class="preview-pane">
+                        <h4>Markdown 原文</h4>
+                        <div id="markdown-preview" class="markdown-content"></div>
+                    </div>
+                    <div class="preview-pane">
+                        <h4>Notion 格式预览</h4>
+                        <div id="notion-preview" class="notion-content"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 历史记录区域 -->
+            <section class="history-section" id="history-section" style="display: none;">
+                <div class="history-header">
+                    <h3>📚 导入历史</h3>
+                    <div class="history-controls">
+                        <button id="toggle-history-btn" class="toggle-btn">显示历史</button>
+                        <button id="clear-history-btn" class="clear-btn">清空历史</button>
+                    </div>
+                </div>
+                <div id="history-content" class="history-content">
+                    <p class="no-history">暂无导入历史</p>
+                </div>
+            </section>
+
+            <!-- 导入按钮 -->
+            <section class="action-section">
+                <button id="import-btn" class="import-btn" disabled>
+                    🚀 开始导入
+                </button>
+            </section>
+
+            <!-- 进度显示 -->
+            <section class="progress-section" id="progress-section" style="display: none;">
+                <div class="progress-container">
+                    <div class="progress-bar">
+                        <div id="progress-fill" class="progress-fill"></div>
+                    </div>
+                    <p id="progress-text" class="progress-text">准备导入...</p>
+                </div>
+            </section>
+
+            <!-- 结果显示 -->
+            <section class="result-section" id="result-section" style="display: none;">
+                <div id="result-content" class="result-content">
+                    <!-- 结果内容将在这里显示 -->
+                </div>
+            </section>
+        </main>
+
+        <footer class="footer">
+            <p>💡 提示：确保您的Notion Integration已被添加到目标页面</p>
+        </footer>
+    </div>
+
+    <script src="renderer.js"></script>
+</body>
+</html>
