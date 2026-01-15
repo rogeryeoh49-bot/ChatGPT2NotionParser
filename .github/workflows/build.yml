@@ -1,0 +1,38 @@
+name: Build
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  build:
+    runs-on: macos-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '18'
+        cache: 'npm'
+        cache-dependency-path: 'markdown-to-notion-app/package-lock.json'
+    
+    - name: Install dependencies
+      working-directory: ./markdown-to-notion-app
+      run: npm ci
+    
+    - name: Build application
+      working-directory: ./markdown-to-notion-app
+      run: npm run build
+    
+    - name: Upload build artifacts
+      uses: actions/upload-artifact@v4
+      with:
+        name: macos-build
+        path: markdown-to-notion-app/dist/*.dmg
+        if-no-files-found: warn
+        retention-days: 7
