@@ -31,7 +31,9 @@
 在终端中进入项目目录，运行以下命令：
 
 ```bash
-npm install
+git clone https://github.com/rogeryeoh49-bot/ChatGPT2NotionParser.git
+cd ChatGPT2NotionParser/markdown-to-notion-app
+npm ci
 ```
 
 ### 3. 运行应用
@@ -154,11 +156,11 @@ npm run build
 1. 在Notion中打开目标页面
 2. 点击页面右上角的 "Share" 按钮
 3. 点击 "Copy link"
-4. 从URL中提取页面ID（URL最后的32位字符）
+4. 可以直接粘贴完整页面链接，也可以输入32位十六进制页面ID或带连字符的UUID。链接的查询参数不属于页面ID。
 
-   例如：`https://notion.so/My-Page-123abc456def789ghi012jkl345mno67`
+   例如：`https://notion.so/My-Page-0123456789abcdef0123456789abcdef`
 
-   页面ID就是：`123abc456def789ghi012jkl345mno67`
+   页面ID就是：`0123456789abcdef0123456789abcdef`
 
 ### 3. 添加集成到页面
 
@@ -201,13 +203,35 @@ npm run build
 
 ## 支持的Markdown语法
 
-- ✅ 标题 (H1-H6)
+- ✅ 标题（H1–H3 原样导入，H4–H6 映射为 Notion H3）
 - ✅ 段落
 - ✅ 有序列表和无序列表
 - ✅ 代码块
 - ✅ 引用块
 - ✅ 分割线
 - ✅ 基本文本格式
+
+## 数学公式导入示例
+
+行内公式使用 `$...$`，会导入为 Notion 的行内 equation：
+
+```markdown
+质能关系是 $E=mc^2$。
+```
+
+独立公式使用 `$$...$$`，并单独占一个段落：
+
+```markdown
+$$
+\frac{-b \pm \sqrt{b^2-4ac}}{2a}
+$$
+```
+
+预期结果：第一例的公式显示在文字中；第二例成为独立的 Notion equation 块，页面中不保留美元定界符。可用 [公式示例文件](markdown-to-notion-app/math-sample.md) 检查导入效果。
+
+当前转换器使用简单的定界符匹配；`\(...\)`、`\[...\]`、嵌套格式及包含美元符号的普通文本不保证正确处理。复杂公式是否能显示还取决于 Notion 支持的公式语法。预览和实际导入使用不同的转换路径，请以目标页面中的结果为准。
+
+Token 和页面ID目前保存在 Electron 的本地 `localStorage` 中，并非系统钥匙串；共享电脑上不要保存个人 Token。
 
 ## 常见问题
 
